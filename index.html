@@ -1,0 +1,141 @@
+import React, { useState, useEffect } from 'react';
+import { ChevronDown, Plus, X, Calendar, Phone, Mail, MapPin } from 'lucide-react';
+
+export default function MagicCRM() {
+  const [currentBusiness, setCurrentBusiness] = useState('magicianjayantpathak');
+  const [clients, setClients] = useState({});
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [showAddClient, setShowAddClient] = useState(false);
+  const [showAddBooking, setShowAddBooking] = useState(false);
+  const [newClient, setNewClient] = useState({ name: '', email: '', phone: '', city: '' });
+  const [newBooking, setNewBooking] = useState({ date: '', type: '', amount: '', notes: '' });
+
+  const businesses = {
+    magicianjayantpathak: { name: 'Magician Jayant Pathak', color: '#8B5CF6' },
+    magicianuncle: { name: 'Magician Uncle', color: '#D97706' }
+  };
+
+  // Load data from storage
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const result = await window.storage.get('crm-clients');
+        if (result) {
+          setClients(JSON.parse(result.value));
+        }
+      } catch (error) {
+        console.log('No saved data yet');
+      }
+    };
+    loadData();
+  }, []);
+
+  // Save data to storage
+  const saveData = async (updatedClients) => {
+    try {
+      await window.storage.set('crm-clients', JSON.stringify(updatedClients));
+    } catch (error) {
+      console.error('Failed to save:', error);
+    }
+  };
+
+  const addClient = () => {
+    if (!newClient.name) return;
+    
+    const businessClients = clients[currentBusiness] || [];
+    const clientId = Date.now().toString();
+    const updatedClient = {
+      id: clientId,
+      ...newClient,
+      createdDate: new Date().toLocaleDateString(),
+      bookings: []
+    };
+    
+    const updated = {
+      ...clients,
+      [currentBusiness]: [...businessClients, updatedClient]
+    };
+    
+    setClients(updated);
+    saveData(updated);
+    setNewClient({ name: '', email: '', phone: '', city: '' });
+    setShowAddClient(false);
+  };
+
+  const addBooking = () => {
+    if (!newBooking.date || !selectedClient) return;
+    
+    const updatedClients = { ...clients };
+    const client = updatedClients[currentBusiness].find(c => c.id === selectedClient.id);
+    if (client) {
+      client.bookings.push({
+        id: Date.now().toString(),
+        date: newBooking.date,
+        type: newBooking.type,
+        amount: newBooking.amount,
+        notes: newBooking.notes,
+        createdDate: new Date().toLocaleDateString()
+      });
+      setClients(updatedClients);
+      saveData(updatedClients);
+      setSelectedClient({ ...client });
+      setNewBooking({ date: '', type: '', amount: '', notes: '' });
+      setShowAddBooking(false);
+    }
+  };
+
+  const deleteClient = (clientId) => {
+    const updated = {
+      ...clients,
+      [currentBusiness]: clients[currentBusiness].filter(c => c.id !== clientId)
+    };
+    setClients(updated);
+    saveData(updated);
+    setSelectedClient(null);
+  };
+
+  const deleteBooking = (bookingId) => {
+    const updatedClients = { ...clients };
+    const client = updatedClients[currentBusiness].find(c => c.id === selectedClient.id);
+    if (client) {
+      client.bookings = client.bookings.filter(b => b.id !== bookingId);
+      setClients(updatedClients);
+      saveData(updatedClients);
+      setSelectedClient({ ...client });
+    }
+  };
+
+  const businessClients = clients[currentBusiness] || [];
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #f5f3ff 0%, #fef3c7 100%)' }}>
+      {/* Header */}
+      <div style={{ background: businesses[currentBusiness].color, padding: '2rem', color: 'white' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+            <h1 style={{ margin: 0, fontSize: '2rem', fontWeight: '700' }}>Magic CRM</h1>
+            <div style={{ position: 'relative' }}>
+              <select
+                value={currentBusiness}
+                onChange={(e) => {
+                  setCurrentBusiness(e.target.value);
+                  setSelectedClient(null);
+                }}
+                style={{
+                  appearance: 'none',
+                  background: 'rgba(255,255,255,0.2)',
+                  color: 'white',
+                  border: '2px solid white',
+                  padding: '0.5rem 2rem 0.5rem 1rem',
+                  borderRadius: '0.5rem',
+                  cursor: 'pointer',
+                  fontSize: '1rem',
+                  fontWeight: '500'
+                }}
+              >
+                <option value="magicianjayantpathak">Magician Jayant Pathak</option>
+                <option value="magicianuncle">Magician Uncle</option>
+              </select>
+              <ChevronDown size={20} style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+            </div>
+   ...
